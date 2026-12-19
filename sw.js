@@ -1,5 +1,5 @@
 importScripts('config.js');
-const CACHE='sp-v42';
+const CACHE='sp-v43';
 const SHELL=['./','index.html','player.js','config.js','manifest.webmanifest','icons/icon-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL).catch(()=>{})))});
 /* النسخة الجديدة تنتظر موافقة المستخدم (زر «تحديث الآن» في التطبيق) */
@@ -33,7 +33,7 @@ async function getInbox(){
 /* المتصفح يشترط عرض إشعار لكل push؛ إن لم يكن هناك جديد نعرض إشعاراً صامتاً ونغلقه فوراً بدل إشعار عام مزعج */
 async function flashClose(){
   try{
-    await self.registration.showNotification('SP',{tag:'sp-silent',silent:true,renotify:false,icon:self.registration.scope+'icons/icon-192.png'});
+    await self.registration.showNotification('DZ',{tag:'sp-silent',silent:true,renotify:false,icon:self.registration.scope+'icons/icon-192.png'});
     const l=await self.registration.getNotifications({tag:'sp-silent'});l.forEach(n=>n.close());
   }catch(_){}
 }
@@ -51,7 +51,7 @@ self.addEventListener('push',e=>{
     try{const cl=await self.clients.matchAll({type:'window',includeUncontrolled:true});const vis=cl.filter(c=>c.visibilityState==='visible');appOn=vis.length>0;vis.forEach(c=>c.postMessage({sound:1}))}catch(_){}
     for(const n of items.slice(0,6)){
       const base=self.registration.scope;
-      await self.registration.showNotification(n.title||'SP',{
+      await self.registration.showNotification(n.title||'DZ',{
         body:n.body||'',icon:base+'icons/icon-192.png',badge:base+'icons/badge-96.png',image:n.img||undefined,
         tag:n.tag||undefined,actions:/#\/(movie|tv)\/\d+/.test(n.url||'')?[{action:'later',title:'مشاهدة لاحقاً'},{action:'fav',title:'للمفضلة'}]:undefined,renotify:!!n.tag,silent:appOn,vibrate:appOn?undefined:[120,60,120],lang:'ar',dir:'rtl',data:{url:n.url||''}
       });
