@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0e0f1c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="SP Admin">
+<meta name="apple-mobile-web-app-title" content="DZ Admin">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" type="image/png" href="icons/admin-favicon.png">
 <link rel="apple-touch-icon" href="icons/admin-180.png">
@@ -182,7 +182,7 @@ button:not(.sec):not(.del):not(.tab):not(.x):hover{box-shadow:0 6px 18px rgba(25
 
 <div class="card" id="loginBox">
   <img class="lg" src="icons/admin-512.png" alt="">
-  <h2>لوحة إدارة SP</h2><p class="s">سجّل الدخول بحساب المشرف للمتابعة</p>
+  <h2>لوحة إدارة DZ</h2><p class="s">سجّل الدخول بحساب المشرف للمتابعة</p>
   <button id="login"><i class="fab fa-google"></i> تسجيل الدخول بـ Google</button>
   <p class="sm" style="margin-top:14px">بعد الدخول سيظهر لك معرّف حسابك (UID) إن لم تكن مشرفاً بعد.</p>
 </div>
@@ -405,7 +405,7 @@ button:not(.sec):not(.del):not(.tab):not(.x):hover{box-shadow:0 6px 18px rgba(25
       <div class="row"><input class="inp" id="nQ" placeholder="ابحث في TMDB…" style="flex:1"><button id="nSearch"><i class="fas fa-magnifying-glass"></i> بحث</button></div>
       <select id="nPub"><option value="">… أو اختر من المنشورات</option></select>
       <div id="nRes"></div>
-      <label>العنوان</label><input class="inp" id="nT" maxlength="100" placeholder="New on SP">
+      <label>العنوان</label><input class="inp" id="nT" maxlength="100" placeholder="New on DZ">
       <label>التفاصيل</label><textarea id="nB" maxlength="240" style="direction:rtl;text-align:right;min-height:70px" placeholder="نص الإشعار"></textarea>
       <label>رابط الفتح — <code>#/movie/603</code> أو <code>#/tv/1396/1/3</code> لفتح عمل داخل الموقع، أو رابط https خارجي. اتركه فارغاً لفتح الموقع فقط</label>
       <input class="inp" id="nU" dir="ltr" placeholder="#/movie/603">
@@ -1586,7 +1586,7 @@ async function nFill(type,id){
   const d=await tmdb(`/${type}/${id}`).catch(()=>null);if(!d)return msg("تعذر جلب بيانات العمل","err");
   const da=await tmdb(`/${type}/${id}`,"","ar").catch(()=>({}));
   const t=origTitle(d),p=d.backdrop_path||d.poster_path;
-  $("#nT").value=t+" - متاح الآن على SP";
+  $("#nT").value=t+" - متاح الآن على DZ";
   $("#nB").value=(da.overview||d.overview||"").slice(0,200);
   $("#nU").value=`#/${type}/${id}`;
   $("#nI").value=p?"https://image.tmdb.org/t/p/w780"+p:"";
@@ -1617,7 +1617,7 @@ $("#nSend").onclick=async()=>{
   let endpoint="";
   if($("#nTo").value==="me"){
     try{const reg=await navigator.serviceWorker.getRegistration("./");const sub=reg&&await reg.pushManager.getSubscription();
-      if(!sub)return out.innerHTML="هذا الجهاز غير مشترك — افتح الموقع، فعّل الإشعارات من أيقونة SP، ثم عد هنا";
+      if(!sub)return out.innerHTML="هذا الجهاز غير مشترك — افتح الموقع، فعّل الإشعارات من أيقونة DZ، ثم عد هنا";
       endpoint=sub.endpoint}catch(e){return out.textContent="المتصفح لا يدعم الإشعارات هنا"}
   }else if(!await ask("سيصل هذا الإشعار إلى جميع المشتركين الآن.",{title:"إرسال للجميع",icon:"fa-bullhorn",ok:"إرسال"}))return;
   out.textContent="جاري الإرسال…";
