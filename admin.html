@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SP — لوحة الإدارة</title>
+<title>DZ — لوحة الإدارة</title>
 <link rel="manifest" href="admin.webmanifest">
 <meta name="theme-color" content="#0e0f1c">
 <meta name="mobile-web-app-capable" content="yes">
@@ -178,7 +178,7 @@ button:not(.sec):not(.del):not(.tab):not(.x):hover{box-shadow:0 6px 18px rgba(25
 </style>
 </head>
 <body>
-<div class="top" id="hdr"><div class="logo"><img src="icons/admin-192.png" alt=""></div><h1>SP Admin<small>لوحة الإدارة</small></h1><button class="inst ic" id="inst" title="تثبيت التطبيق" style="width:auto;padding:0 14px;height:34px;font-size:.78em"><i class="fas fa-download"></i> تثبيت</button><span id="who" class="sm"></span><button class="sec ic" id="logout" title="خروج"><i class="fas fa-right-from-bracket"></i></button></div>
+<div class="top" id="hdr"><div class="logo"><img src="icons/admin-192.png" alt=""></div><h1>DZ Admin<small>لوحة الإدارة</small></h1><button class="inst ic" id="inst" title="تثبيت التطبيق" style="width:auto;padding:0 14px;height:34px;font-size:.78em"><i class="fas fa-download"></i> تثبيت</button><span id="who" class="sm"></span><button class="sec ic" id="logout" title="خروج"><i class="fas fa-right-from-bracket"></i></button></div>
 
 <div class="card" id="loginBox">
   <img class="lg" src="icons/admin-512.png" alt="">
@@ -1606,7 +1606,7 @@ function fillPubSelect(){
 $("#nPub").onchange=e=>{const p=pubs.find(x=>x.id===e.target.value);if(p)nFill(p.type,p.tmdbId)};
 $("#nUpd").onclick=()=>{
   $("#nT").value="تحديث جديد للتطبيق";
-  $("#nB").value="يتوفر تحديث جديد لتطبيق SP. اضغط لفتح التطبيق وتحديثه بضغطة زر.";
+  $("#nB").value="يتوفر تحديث جديد لتطبيق DZ. اضغط لفتح التطبيق وتحديثه بضغطة زر.";
   $("#nU").value="#/update";$("#nI").value="";$("#nT").dispatchEvent(new Event("input"));
   msg("عُبّئ قالب التحديث، راجعه ثم اضغط إرسال","ok");
 };

@@ -1314,7 +1314,7 @@ const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigat
 const isIOSdev=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 function iosInstallHelp(){
   const h=document.createElement("div");h.style.cssText="position:fixed;left:12px;right:12px;bottom:18px;z-index:99998;background:#171929;color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:14px 16px;font-size:.9em;line-height:1.7;box-shadow:0 12px 40px rgba(0,0,0,.5);direction:rtl";
-  h.innerHTML='<b><i class="fas fa-download"></i> تثبيت SP</b><br>اضغط زر المشاركة <i class="fas fa-arrow-up-from-bracket"></i> في أسفل المتصفح، ثم اختر «إضافة إلى الشاشة الرئيسية».';
+  h.innerHTML='<b><i class="fas fa-download"></i> تثبيت DZ</b><br>اضغط زر المشاركة <i class="fas fa-arrow-up-from-bracket"></i> في أسفل المتصفح، ثم اختر «إضافة إلى الشاشة الرئيسية».';
   h.onclick=()=>h.remove();setTimeout(()=>h.remove(),9000);document.body.appendChild(h);
 }
 function instGate(){
@@ -1377,7 +1377,7 @@ async function openNotif(){
     else status=`<button class="btn ${on?"sec":"pri"}" id="n-tg" style="width:100%;justify-content:center;margin-bottom:12px"><i class="fas fa-bell${on?"-slash":""}"></i> ${on?"إيقاف الإشعارات على هذا الجهاز":"تفعيل الإشعارات"}</button>`;
     const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
     const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-    const inst=standalone?"":installEv?`<button class="btn sec" id="n-in" style="width:100%;justify-content:center;margin-bottom:12px"><i class="fas fa-download"></i> تثبيت SP كتطبيق على هاتفك</button>`:ios?`<div class="sm" style="color:#bbb;line-height:1.8;margin-bottom:12px">لتثبيت التطبيق: زر المشاركة في Safari، ثم «إضافة إلى الشاشة الرئيسية».</div>`:"";
+    const inst=standalone?"":installEv?`<button class="btn sec" id="n-in" style="width:100%;justify-content:center;margin-bottom:12px"><i class="fas fa-download"></i> تثبيت DZ كتطبيق على هاتفك</button>`:ios?`<div class="sm" style="color:#bbb;line-height:1.8;margin-bottom:12px">لتثبيت التطبيق: زر المشاركة في Safari، ثم «إضافة إلى الشاشة الرئيسية».</div>`:"";
     const ago=t=>{const d=(Date.now()-t)/1000;return d<60?"الآن":d<3600?Math.floor(d/60)+" د":d<86400?Math.floor(d/3600)+" س":Math.floor(d/86400)+" ي"};
     const KI={trending:"fa-fire",upcoming:"fa-calendar-days",follow:"fa-tv",broadcast:"fa-bullhorn"};
     const nAct=r=>{const mm=/#\/(movie|tv)\/(\d+)/.exec(r.url||"");if(!mm)return"";const f=favSet.has(favId(mm[1],mm[2])),l=inPlan(mm[1],+mm[2]);
