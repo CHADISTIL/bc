@@ -1267,7 +1267,7 @@ function goHash(h){if(h==="#/update"){spCheckUpdate(true);return}const m=String(
 const LSget=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
 const LSset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const getFollows=()=>LSget("sp_follows",[]);
-const getTopics=()=>({trending:true,upcoming:true,replies:true,newMovies:true,newSeries:true,...LSget("sp_topics",{})});
+const getTopics=()=>({trending:true,upcoming:true,replies:true,newMovies:false,newSeries:false,...LSget("sp_topics",{})});
 const b64u2buf=b=>{const p="=".repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(r,c=>c.charCodeAt(0))};
 async function curSub(){try{if(!PUSH_OK)return null;const r=await navigator.serviceWorker.ready;return await r.pushManager.getSubscription()}catch(e){return null}}
 const post=async(p,b)=>{const hd={"content-type":"application/json"};try{if(user)hd.authorization="Bearer "+await user.getIdToken()}catch(e){}return fetch(CFG.push+p,{method:"POST",headers:hd,body:JSON.stringify(b)})};
