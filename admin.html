@@ -238,7 +238,7 @@ button:not(.sec):not(.del):not(.tab):not(.x):hover{box-shadow:0 6px 18px rgba(25
       <div id="movieBox">
         <label>روابط الفيلم — سطر لكل جودة بصيغة <code>1080p|https://...</code> أو الرابط فقط</label>
         <textarea id="mq" placeholder="1080p|https://example.com/movie-1080.mp4&#10;أو ارفع الفيديو بالزر أدناه"></textarea>
-        <button type="button" class="sec sm2 rawb" data-t="m" style="margin:0 0 8px"><i class="fas fa-link"></i> سحب الرابط الخام (وركر)</button>
+        <button type="button" class="sec sm2 rawb" data-t="m" style="margin:0 0 8px"><i class="fas fa-link"></i> سحب الرابط الخام (Mediafire)</button>
         <div class="vup" data-t="m"><select class="inp vprov" style="margin:0 0 6px"><option value="vcdn">الوجهة: vcdn</option><option value="pd">الوجهة: PixelDrain (رابط مباشر)</option><option value="ia">الوجهة: Internet Archive (رابط مباشر)</option><option value="r2">الوجهة: Cloudflare R2 (الحساب النشط)</option><option value="tg">الوجهة: تلغرام (تقطيع تلقائي)</option></select><label class="file"><i class="fas fa-cloud-arrow-up"></i> رفع ملف من الجهاز<input type="file" accept="video/*"></label><label class="file hlsl" style="display:none"><i class="fas fa-folder-tree"></i> رفع مجلد HLS (m3u8 + مقاطع)<input type="file" class="hlsdir" webkitdirectory multiple></label><div class="row vrow" style="margin-top:4px"><div class="vin"><input class="inp vurl" dir="ltr" placeholder="رابط فيديو مباشر"><button type="button" class="vx" title="مسح" style="display:none"><i class="fas fa-xmark"></i></button></div><button type="button" class="sec sm2 vps"><i class="fas fa-paste"></i> لصق</button><button type="button" class="sm2 vgo"><i class="fas fa-cloud-arrow-up"></i> رفع</button></div>
         <div class="vbar" style="display:none"><i></i></div><div class="sm vst"></div></div>
         <div class="aupanel" data-t="m"></div>
@@ -283,7 +283,7 @@ button:not(.sec):not(.del):not(.tab):not(.x):hover{box-shadow:0 6px 18px rgba(25
         </div>
         <label>روابط الحلقة — سطر لكل جودة</label>
         <textarea id="eq" placeholder="720p|https://..."></textarea>
-        <button type="button" class="sec sm2 rawb" data-t="e" style="margin:0 0 8px"><i class="fas fa-link"></i> سحب الرابط الخام (وركر)</button>
+        <button type="button" class="sec sm2 rawb" data-t="e" style="margin:0 0 8px"><i class="fas fa-link"></i> سحب الرابط الخام (Mediafire)</button>
         <div class="vup" data-t="e"><select class="inp vprov" style="margin:0 0 6px"><option value="vcdn">الوجهة: vcdn</option><option value="pd">الوجهة: PixelDrain (رابط مباشر)</option><option value="ia">الوجهة: Internet Archive (رابط مباشر)</option><option value="r2">الوجهة: Cloudflare R2 (الحساب النشط)</option><option value="tg">الوجهة: تلغرام (تقطيع تلقائي)</option></select><label class="file"><i class="fas fa-cloud-arrow-up"></i> رفع ملف من الجهاز<input type="file" accept="video/*"></label><label class="file hlsl" style="display:none"><i class="fas fa-folder-tree"></i> رفع مجلد HLS (m3u8 + مقاطع)<input type="file" class="hlsdir" webkitdirectory multiple></label><div class="row vrow" style="margin-top:4px"><div class="vin"><input class="inp vurl" dir="ltr" placeholder="رابط فيديو مباشر"><button type="button" class="vx" title="مسح" style="display:none"><i class="fas fa-xmark"></i></button></div><button type="button" class="sec sm2 vps"><i class="fas fa-paste"></i> لصق</button><button type="button" class="sm2 vgo"><i class="fas fa-cloud-arrow-up"></i> رفع</button></div>
         <div class="vbar" style="display:none"><i></i></div><div class="sm vst"></div></div>
         <div class="aupanel" data-t="e"></div>
@@ -753,19 +753,24 @@ async function search(){
 $("#sBtn").onclick=search;$("#q").onkeydown=e=>{if(e.key==="Enter")search()};
 
 const tid=()=>`${sel.type}_${sel.id}`;
-const RAW_W="https://top4top.jawrab-app.workers.dev/redirect?url=";
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
   const b=e.target.closest(".rawb");if(!b)return;
   const ta=b.dataset.t==="m"?$("#mq"):$("#eq");
-  let n=0;
-  ta.value=ta.value.split("\n").map(l=>{
-    const t=l.trim();if(!t)return l;
-    const i=t.indexOf("|"),hasL=i>0&&!/^https?:/i.test(t.slice(0,i));
-    const lab=hasL?t.slice(0,i+1):"",u=(hasL?t.slice(i+1):t).trim();
-    if(!/^https?:\/\//i.test(u)||u.startsWith(RAW_W))return l;
-    n++;return lab+RAW_W+encodeURIComponent(u)+"&index=2";
-  }).join("\n");
-  msg(n?`تم تغليف ${n} رابط بالوركر`:"لا توجد روابط تحتاج تغليفاً","ok");
+  if(!MEDIA)return msg("رابط sp-media غير مضبوط في config.js","err");
+  const lines=ta.value.split("\n").map(l=>l.trim()).filter(Boolean);
+  const urls=lines.map(l=>{const i=l.indexOf("|");return (i>0&&!/^https?:/i.test(l.slice(0,i))?l.slice(i+1):l).trim()}).filter(u=>/^https?:\/\/([\w-]+\.)?mediafire\.com\//i.test(u));
+  if(!urls.length)return msg("لا توجد روابط Mediafire في الحقل","err");
+  b.disabled=true;const old=b.innerHTML;b.innerHTML='<i class="fas fa-spinner fa-spin"></i> جارٍ السحب…';
+  let ok=0;
+  for(const u of urls){
+    try{
+      const r=await fetch(MEDIA+"/mf?u="+encodeURIComponent(u)),j=await r.json();
+      if(j.url){ok++;msg(`رابط خام (${j.found}): <span dir="ltr" style="word-break:break-all">${esc(j.url)}</span>`,"ok")}
+      else msg(esc(j.error||"فشل السحب"),"err");
+    }catch(err){msg("تعذر الاتصال بـ sp-media","err")}
+  }
+  b.disabled=false;b.innerHTML=old;
+  if(ok)msg(`تم سحب ${ok} من ${urls.length} — يُشغَّل الرابط تلقائياً عند المشاهدة ويبقى رابط Mediafire محفوظاً كما هو`,"ok");
 });
 function parseQ(txt){
   return txt.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{
