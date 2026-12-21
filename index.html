@@ -172,6 +172,7 @@ html.boot body::after{content:"";position:fixed;inset:0;background:#000;z-index:
 .nc-ic{width:40px;height:40px;border-radius:50%;background:var(--primary);display:grid;place-items:center;color:#fff}
 .nc-x{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#ddd;cursor:pointer}
 .nc-b{overflow:auto;padding:6px 16px 18px}.nc-b .btn{border-radius:999px}
+.nc-st{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;border-radius:16px;background:rgba(255,255,255,.05);border:0;color:inherit;cursor:pointer;font:inherit;font-weight:700;font-size:.9em;margin-bottom:8px}.nc-st em{font-style:normal;font-size:.8em;color:#ff8a96;font-weight:400}.nc-st .cv{margin-right:auto;transition:.2s;font-size:.8em;opacity:.7}.nc-st.open .cv{transform:rotate(180deg)}.nc-sb{margin-bottom:6px}.nc-sb[hidden]{display:none}
 .nc-t{font-weight:700;font-size:.8em;color:#9aa;margin:16px 4px 8px;letter-spacing:.3px}.nc-t em{font-style:normal;background:rgba(255,255,255,.1);border-radius:99px;padding:1px 8px;margin-right:4px}
 .nc-sw,.nc-it{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:18px;background:rgba(255,255,255,.05);margin-bottom:8px;border:0;color:inherit;text-align:right;cursor:pointer;font:inherit}
 .nc .ic{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center;color:#aaa;flex:none}
@@ -1370,6 +1371,7 @@ async function openNotif(){
   const seenPrev=LSget("sp_seen",0);
   if(recent.length)LSset("sp_seen",recent[0].ts);
   setTimeout(()=>window.SPC.readAll(),1500);$("#spFab").classList.remove("has");try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
+  let stOpen=false;
   const draw=async()=>{
     const sub=await curSub(),perm=PUSH_OK?Notification.permission:"unsupported",on=!!sub&&perm==="granted",tp=getTopics(),fs=getFollows();
     let status;
@@ -1386,8 +1388,9 @@ async function openNotif(){
       return `<div class="nc-ac"><button type="button" data-a="l" class="${l?"on":""}"><i class="fas fa-${l?"check":"clock"}"></i> ${l?"في القائمة":"مشاهدة لاحقاً"}</button><button type="button" data-a="f" class="${f?"on":""}"><i class="fas fa-heart"></i> ${f?"في المفضلة":"للمفضلة"}</button></div>`};
     const sw=(t,ic,lb)=>`<button class="nc-sw ${tp[t]?"on":""}" data-t="${t}"><span class="ic"><i class="fas ${ic}"></i></span><span class="tx">${lb}</span><span class="tg"></span></button>`;
     m.innerHTML=`<div class="mbox nc"><div class="nc-h"><span class="nc-ic"><i class="fas fa-bell"></i></span><h3>الإشعارات</h3><button class="nc-x" id="n-x" aria-label="إغلاق"><i class="fas fa-xmark"></i></button></div>
-    <div class="nc-b">${inst}${status}
-    ${on?`<div class="nc-t">التنبيهات</div>${sw("trending","fa-fire","عمل جديد في الأكثر مشاهدة")}${sw("newMovies","fa-film","أفلام جديدة منشورة في التطبيق")}${sw("newSeries","fa-clapperboard","مسلسلات جديدة منشورة في التطبيق")}${sw("upcoming","fa-calendar-days","أفلام قادمة")}${sw("replies","fa-comments","ردود وإعجابات تعليقاتي")}`:""}
+    <div class="nc-b"><button type="button" class="nc-st ${stOpen?"open":""}" id="n-st"><i class="fas fa-gear"></i><span>إعدادات الإشعارات</span>${on?"":`<em>غير مفعّلة</em>`}<i class="fas fa-chevron-down cv"></i></button>
+    <div class="nc-sb" ${stOpen?"":"hidden"}>${status}${inst}
+    ${on?`${sw("trending","fa-fire","الأكثر مشاهدة")}${sw("newMovies","fa-film","أفلام جديدة")}${sw("newSeries","fa-clapperboard","مسلسلات جديدة")}${sw("upcoming","fa-calendar-days","أفلام قادمة")}${sw("replies","fa-comments","الردود والإعجابات")}`:""}</div>
     ${reps.length?`<div class="nc-t">الردود على تعليقاتك <em>${reps.filter(x=>!x.read).length||reps.length}</em></div>`+reps.slice(0,10).map((n,i)=>`<div class="nc-it nc-rp ${n.read?"":"un"}" data-p="${i}"><span class="av">${n.fromPhoto?`<img src="${esc(n.fromPhoto)}" referrerpolicy="no-referrer" alt="">`:esc((n.fromName||"U")[0].toUpperCase())}<i class="fas fa-${n.type==="like"?"heart":"reply"}"></i></span><div class="tx"><b>${n.type==="like"?"إعجاب بتعليقك":`${esc(n.fromName||"مستخدم")} <em>ردّ على تعليقك</em>`}</b><span class="q">${esc(n.text)}</span><span>${esc(n.title||"")}</span></div>${n.poster?`<img class="th" src="${esc(n.poster)}" alt="">`:""}<small>${ago(n.ts)}</small></div>`).join(""):""}
     <div class="nc-t">آخر الإشعارات</div>
     ${recent.length?recent.slice(0,12).map((r,i)=>`<div class="nc-it nc-nw ${r.ts>seenPrev?"un":""}" data-r="${i}">${r.img?`<img class="pic" loading="lazy" src="${esc(r.img)}" alt="">`:`<span class="pic ph"><i class="fas ${KI[r.kind]||"fa-bell"}"></i></span>`}<div class="tx"><b>${esc(r.title)}</b><span class="q">${esc(r.body)}</span><small>${ago(r.ts)}</small>${nAct(r)}</div></div>`).join(""):`<div class="nc-em"><i class="fas fa-inbox"></i>لا توجد إشعارات بعد</div>`}
@@ -1395,6 +1398,7 @@ async function openNotif(){
     ${fs.length?fs.map((f,i)=>`<div class="nc-it nc-fl" data-o="${i}">${f.poster?`<img class="th" loading="lazy" src="${esc(f.poster)}" alt="">`:`<span class="ic"><i class="fas fa-tv"></i></span>`}<div class="tx"><b>${esc(f.title)}</b><span>${f.type==="tv"?"مسلسل":"فيلم"}</span></div><button class="nc-un" data-u="${i}">إلغاء</button></div>`).join(""):`<div class="nc-em"><i class="fas fa-bell-slash"></i>اضغط «متابعة» في صفحة أي مسلسل يُعرض حالياً أو عمل قادم</div>`}
     </div></div>`;
     m.querySelector("#n-x").onclick=()=>m.remove();
+    m.querySelector("#n-st").onclick=()=>{stOpen=!stOpen;draw()};
     const ib=m.querySelector("#n-in");if(ib)ib.onclick=async()=>{installEv.prompt();try{await installEv.userChoice}catch(e){}installEv=null;draw()};
     const tg=m.querySelector("#n-tg");
     if(tg)tg.onclick=async()=>{if(on)await disablePush();else await enablePush();draw()};
@@ -1593,7 +1597,8 @@ function showEmbed(embed,o){
 async function play(o){
   if(!window.JP){toast("المشغّل غير محمّل — تأكد من رفع player.js");return}
   if(o.quals&&window.SP_CONFIG&&SP_CONFIG.media&&!/REPLACE/.test(SP_CONFIG.media)){
-    const hostedUrl=u=>{const tm=/^tg:([\w-]+)$/i.exec(u);if(tm)return SP_CONFIG.push+"/tg/"+tm[1]+".mp4";try{const t=new URL(u);const h=t.hostname.toLowerCase();
+    const MF_W="https://top4top.jawrab-app.workers.dev/redirect?url=";
+    const hostedUrl=u=>{if(/^https?:\/\/([\w-]+\.)?mediafire\.com\//i.test(u))return MF_W+encodeURIComponent(u)+"&index=2";const tm=/^tg:([\w-]+)$/i.exec(u);if(tm)return SP_CONFIG.push+"/tg/"+tm[1]+".mp4";try{const t=new URL(u);const h=t.hostname.toLowerCase();
       const pd=/^(www\.)?(pixeldrain\.(com|net|dev)|pixeldra\.in)$/.test(h)&&/^\/(u|api\/file)\/([\w-]+)/.exec(t.pathname);if(pd)return SP_CONFIG.media+"/pass?u="+encodeURIComponent("https://pixeldrain.com/api/file/"+pd[2]);if(t.protocol==="https:"&&(h==="archive.org"||h.endsWith(".archive.org")))return SP_CONFIG.media+"/pass?u="+encodeURIComponent(t.href)}catch(e){}return u};
     o.quals=o.quals.map(q=>({...q,url:hostedUrl(q.url)}));
     if(Array.isArray(o.audios))o.audios=o.audios.filter(a=>a&&a.url).map(a=>({...a,url:hostedUrl(a.url)}));
