@@ -187,6 +187,7 @@ var CSS=`
 .jp-dlt.on{opacity:1;transform:none}.jp-dlt.hot{transform:scale(1.25);background:#ff4757;border-color:#ff4757}
 #jpToast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:rgba(14,18,38,.97);padding:9px 20px;border-radius:22px;font-size:.82em;z-index:2147483647;border:1px solid rgba(255,255,255,.1);opacity:0;transition:opacity .25s;pointer-events:none;direction:rtl;white-space:nowrap;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 #jpToast.on{opacity:1}
+#jpToast.top{bottom:auto;top:calc(12px + env(safe-area-inset-top));font-size:.72em;padding:6px 14px;max-width:88%;white-space:normal;text-align:center;line-height:1.5}
 .jp-yt{position:absolute;inset:0;overflow:hidden;background:#000;display:none;pointer-events:none}
 .jp-yt iframe{position:absolute;left:0;top:-60px;width:100%;height:calc(100% + 120px);border:0;pointer-events:none}
 .jp-wrap.ytcc .jp-yt iframe{top:-60px;height:calc(100% + 60px)}
@@ -327,7 +328,7 @@ var wrap=$('#jpWrap'),vid=$('#jpVid'),adV=$('#jpAdV');
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var fmt=function(s){if(!isFinite(s)||s<0)return'00:00';var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60),p=function(n){return String(n).padStart(2,'0')};return(h?h+':':'')+p(m)+':'+p(x)};
 var LS={get:function(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-var tT;function toast(m){var host=isFs()?wrap:document.body;if(toastEl.parentNode!==host)host.appendChild(toastEl);toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tT);tT=setTimeout(function(){toastEl.classList.remove('on')},2400)}
+var tT;function toast(m,top){var host=isFs()?wrap:document.body;if(toastEl.parentNode!==host)host.appendChild(toastEl);toastEl.textContent=m;toastEl.classList.toggle('top',!!top);toastEl.classList.add('on');clearTimeout(tT);tT=setTimeout(function(){toastEl.classList.remove('on')},2400)}
 function loadScript(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 
 /* ───────────── state ───────────── */
@@ -1030,7 +1031,7 @@ function engFail(msg){
     S.curUrl=u;vid.src=u;
     vid.addEventListener('loadedmetadata',function(){try{vid.currentTime=t}catch(e){}if(play)vid.play().catch(function(){})},{once:true});
   }
-  syncAudUI();toast(msg||'تعذّر تبديل الصوت على هذا الجهاز');
+  syncAudUI();toast(msg||'تعذّر تبديل الصوت',1);
 }
 function engReset(){mseTear();E.on=false;E.pn++;E.input=null;E.vTrack=null;E.tr=[];E.tracks=[];E.url='';E.fail=false;E.busy=false;E.aIdx=0;xReset()}
 async function engSelect(i){
@@ -1046,7 +1047,7 @@ async function engSelect(i){
     E.aIdx=idx;
     $('#jpSpin').style.display='block';
     await mseStart(t,idx,play);
-  }catch(e){if(pn===E.pn)engFail(e&&e.message==='unsupported'?'هذا الترميز الصوتي/المرئي غير مدعوم لتبديل الصوت على جهازك':null)}
+  }catch(e){if(pn===E.pn)engFail(e&&e.message==='unsupported'?'ترميز الصوت غير مدعوم على جهازك':null)}
   if(pn===E.pn)E.busy=false;
   syncAudUI();
 }
@@ -1079,13 +1080,13 @@ async function engProbe(url){
     }
     var ok=list.filter(function(t){return t.dec});
     if(pn!==E.pn)return;
-    if(ok.length<2){toast('الملف يحوي '+list.length+' مسارات صوتية لكن ترميزها (مثل AC3/DTS) غير مدعوم في هذا المتصفح');return}
+    if(ok.length<2){toast('ترميز المسارات الصوتية (AC3/DTS) غير مدعوم',1);return}
     var vt=await input.getPrimaryVideoTrack();
     if(!vt||pn!==E.pn)return;
     E.input=input;E.vTrack=vt;E.url=url;E.tr=ok;E.tracks=ok.map(function(t){return{i:t.i,lang:t.lang,name:t.name}});
     S.audN=0;
     var tries=0;(function go(){if(pn!==E.pn)return;if(S.ad.busy&&tries++<40){setTimeout(go,1000);return}autoAudio()})();
-  }catch(e){if(pn===E.pn&&!E.fail)toast('تعذّر فحص المسارات الصوتية للملف (قد يمنع الخادم القراءة الجزئية CORS/Range)')}
+  }catch(e){if(pn===E.pn&&!E.fail)toast('تعذّر فحص المسارات الصوتية',1)}
 }
 
 /* ───────────── ملف صوتي خارجي (يضيفه الأدمين): عنصر <audio> متزامن مع الفيديو ───────────── */
@@ -1126,7 +1127,7 @@ function xSelect(k){
   if(!X.on){X.vol=vid.volume;X.muted=vid.muted;xShim();X.on=true}
   xStop();
   var a=new Audio();a.preload='auto';a.src=A.url;X.a=a;X.k=k;xVol();
-  a.onerror=function(){if(X.a!==a)return;X.bad[k]=1;xOff();syncAudUI();toast('تعذّر تحميل هذا المسار الصوتي')};
+  a.onerror=function(){if(X.a!==a)return;X.bad[k]=1;xOff();syncAudUI();toast('تعذّر تحميل المسار الصوتي',1)};
   a.addEventListener('loadedmetadata',function(){xSync(true);xPlay()},{once:true});
   xPlay();syncAudUI();
 }
@@ -1225,7 +1226,7 @@ function autoAudio(){
   if(!best)best=l[0];
   var cur=audCur();
   if(!cur||cur.i!==best.i)audSet(best);
-  toast('الصوت: '+audName(best)+' — يمكنك التغيير من زر اللغة');
+  toast('الصوت: '+audName(best),1);
 }
 function openAudio(){
   var l=audList();if(l.length<2){toast('لا توجد مسارات صوت أخرى');return}
