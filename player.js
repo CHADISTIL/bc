@@ -518,7 +518,7 @@ try{if(vid.audioTracks&&vid.audioTracks.addEventListener)vid.audioTracks.addEven
 function destroyHls(){if(S.hls){try{S.hls.destroy()}catch(e){}S.hls=null}}
 async function loadSource(q,t0,ap){
   destroyHls();engReset();S.audDone=false;S.audN=0;syncAudUI();$('#jpErr').style.display='none';$('#jpSpin').style.display='block';
-  var url=q.url;
+  var url=(q.altTried&&q.alt)?q.alt:q.url;
   if(url)S.curUrl=url;
   if(url&&isHls(url)&&!vid.canPlayType('application/vnd.apple.mpegurl')){
     try{if(!window.Hls)await loadScript('https://cdn.jsdelivr.net/npm/hls.js@1')}catch(e){}
@@ -715,6 +715,12 @@ vid.addEventListener('waiting',function(){$('#jpSpin').style.display='block'});
 var rfTry=0,rfAt=0;
 vid.addEventListener('error',function(){
   if(E.on){engFail();return}
+  var q0=S.quals&&S.quals[S.qi];
+  if(q0&&q0.alt&&!q0.altTried&&S.curUrl!==q0.alt){
+    q0.altTried=true;var t1=vid.currentTime||0;$('#jpSpin').style.display='block';
+    S.curUrl=q0.alt;vid.src=q0.alt;
+    vid.addEventListener('loadedmetadata',function(){if(t1)vid.currentTime=t1;vid.play().catch(function(){})},{once:true});return;
+  }
   var o=S.opts,q=S.quals&&S.quals[S.qi];
   if(o&&q&&q.local&&o.fallback){
     var fb=o.fallback;o.fallback=null;$('#jpSpin').style.display='block';

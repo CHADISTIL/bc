@@ -1440,7 +1440,7 @@ async function spvSrc(qId){
     if(!j.streamUrl)throw new Error("تعذر جلب رابط التشغيل من vcdn (قد لا يكون جاهزاً بعد)");
     return j.streamUrl;
   }
-  try{const t=new URL(u),h=t.hostname.toLowerCase();const pd=/^(www\.)?(pixeldrain\.(com|net|dev)|pixeldra\.in)$/.test(h)&&/^\/(u|api\/file)\/([\w-]+)/.exec(t.pathname);if(MEDIA&&pd)return MEDIA+"/pass?u="+encodeURIComponent("https://pixeldrain.com/api/file/"+pd[2]);if(MEDIA&&t.protocol==="https:"&&(h==="archive.org"||h.endsWith(".archive.org")||/(^|\.)mediafire\.com$/.test(h)))return MEDIA+"/pass?u="+encodeURIComponent(u)}catch(e){}
+  try{const t=new URL(u),h=t.hostname.toLowerCase();if(MEDIA&&h==="top4top.jawrab-app.workers.dev"&&/\/redirect/.test(t.pathname)){const iu=t.searchParams.get("url")||"";if(/^https?:\/\/([\w-]+\.)?mediafire\.com\//i.test(iu))return MEDIA+"/pass?u="+encodeURIComponent(iu)+(t.searchParams.get("index")?"&index="+encodeURIComponent(t.searchParams.get("index")):"")}const pd=/^(www\.)?(pixeldrain\.(com|net|dev)|pixeldra\.in)$/.test(h)&&/^\/(u|api\/file)\/([\w-]+)/.exec(t.pathname);if(MEDIA&&pd)return MEDIA+"/pass?u="+encodeURIComponent("https://pixeldrain.com/api/file/"+pd[2]);if(MEDIA&&t.protocol==="https:"&&(h==="archive.org"||h.endsWith(".archive.org")||/(^|\.)mediafire\.com$/.test(h)))return MEDIA+"/pass?u="+encodeURIComponent(u)}catch(e){}
   return u;
 }
 const SPV={};
