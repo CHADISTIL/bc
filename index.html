@@ -1594,15 +1594,20 @@ function showEmbed(embed,o){
   d.querySelector("button").onclick=()=>{d.remove();try{o.onClose&&o.onClose()}catch(e){}};
   document.body.appendChild(d);
 }
+/* Dailymotion: لا يمكن سحب m3u8 (الروابط مربوطة بعنوان IP المشاهد) فيُعرض المشغّل الرسمي داخل iframe */
+function dmEmbedUrl(u){try{const t=new URL(u),h=t.hostname.toLowerCase();let m=null;
+  if(h==="dai.ly")m=/^\/([a-z0-9]+)/i.exec(t.pathname);
+  else if(/(^|\.)dailymotion\.com$/.test(h))m=/\/(?:embed\/)?video\/([a-z0-9]+)/i.exec(t.pathname);
+  return m?"https://www.dailymotion.com/embed/video/"+m[1]+"?autoplay=1&ui-start-screen-info=0&sharing-enable=0":""}catch(e){return""}}
 async function play(o){
+  {const dm=o.quals&&o.quals[0]&&dmEmbedUrl(o.quals[0].url);if(dm){showEmbed(dm,o);return}}
   if(!window.JP){toast("المشغّل غير محمّل — تأكد من رفع player.js");return}
   if(o.quals&&window.SP_CONFIG&&SP_CONFIG.media&&!/REPLACE/.test(SP_CONFIG.media)){
     const OLDW="top4top.jawrab-app.workers.dev",MFRE=/^https?:\/\/([\w-]+\.)?mediafire\.com\//i;
     /* Mediafire: الوركر الحالي (sp-media /pass) هو الأساس؛ الوركر القديم احتياطي إن فشل. الروابط المنشورة سابقاً بصيغة الوركر القديم تُحوَّل للجديد تلقائياً */
     const mfInfo=u=>{try{const t=new URL(u);if(t.hostname===OLDW&&/\/redirect/.test(t.pathname)){const i=t.searchParams.get("url")||"";return MFRE.test(i)?{page:i,idx:t.searchParams.get("index")||"",old:u}:null}
       if(MFRE.test(u)&&!/^download/i.test(t.hostname))return{page:u,idx:"",old:"https://"+OLDW+"/redirect?url="+encodeURIComponent(u)+"&index=2"}}catch(e){}return null};
-    const DMRE=/^https?:\/\/([\w-]+\.)?dailymotion\.com\/|^https?:\/\/dai\.ly\//i;
-    const hostedUrl=u=>{if(DMRE.test(u)&&SP_CONFIG.media)return SP_CONFIG.media+"/dm.m3u8?u="+encodeURIComponent(u);const mi=mfInfo(u);if(mi&&SP_CONFIG.media)return SP_CONFIG.media+"/pass?u="+encodeURIComponent(mi.page)+(mi.idx?"&index="+encodeURIComponent(mi.idx):"");if(MFRE.test(u)&&SP_CONFIG.media)return SP_CONFIG.media+"/pass?u="+encodeURIComponent(u);const tm=/^tg:([\w-]+)$/i.exec(u);if(tm)return SP_CONFIG.push+"/tg/"+tm[1]+".mp4";try{const t=new URL(u);const h=t.hostname.toLowerCase();
+    const hostedUrl=u=>{const mi=mfInfo(u);if(mi&&SP_CONFIG.media)return SP_CONFIG.media+"/pass?u="+encodeURIComponent(mi.page)+(mi.idx?"&index="+encodeURIComponent(mi.idx):"");if(MFRE.test(u)&&SP_CONFIG.media)return SP_CONFIG.media+"/pass?u="+encodeURIComponent(u);const tm=/^tg:([\w-]+)$/i.exec(u);if(tm)return SP_CONFIG.push+"/tg/"+tm[1]+".mp4";try{const t=new URL(u);const h=t.hostname.toLowerCase();
       const pd=/^(www\.)?(pixeldrain\.(com|net|dev)|pixeldra\.in)$/.test(h)&&/^\/(u|api\/file)\/([\w-]+)/.exec(t.pathname);if(pd)return SP_CONFIG.media+"/pass?u="+encodeURIComponent("https://pixeldrain.com/api/file/"+pd[2]);if(t.protocol==="https:"&&(h==="archive.org"||h.endsWith(".archive.org")))return SP_CONFIG.media+"/pass?u="+encodeURIComponent(t.href)}catch(e){}return u};
     o.quals=o.quals.map(q=>{const mi=mfInfo(q.url);return{...q,url:hostedUrl(q.url),...(mi?{alt:mi.old}:{})}});
     if(Array.isArray(o.audios))o.audios=o.audios.filter(a=>a&&a.url).map(a=>{const mi=mfInfo(a.url);return{...a,url:hostedUrl(a.url),...(mi?{alt:mi.old}:{})}});
