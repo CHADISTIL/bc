@@ -1600,7 +1600,16 @@ function dmEmbedUrl(u){try{const t=new URL(u),h=t.hostname.toLowerCase();let m=n
   else if(/(^|\.)dailymotion\.com$/.test(h))m=/\/(?:embed\/)?video\/([a-z0-9]+)/i.exec(t.pathname);
   return m?"https://www.dailymotion.com/embed/video/"+m[1]+"?autoplay=1&ui-start-screen-info=0&sharing-enable=0":""}catch(e){return""}}
 async function play(o){
-  {const dm=o.quals&&o.quals[0]&&dmEmbedUrl(o.quals[0].url);if(dm){showEmbed(dm,o);return}}
+  {const q0=o.quals&&o.quals[0],dm=q0&&dmEmbedUrl(q0.url);if(dm){
+    /* داخل تطبيق DZ (الإصدار 1.1+) تُنفَّذ طلبات Dailymotion من عنوان المستخدم فيُعطى رابط HLS صالحاً له؛ وخارجه يُعرض المشغّل الرسمي */
+    let m3="";
+    if(/DZApp\/1\.[1-9]/.test(navigator.userAgent)){
+      try{const id=/\/embed\/video\/([a-z0-9]+)/i.exec(dm)[1];
+        const j=await(await fetch("https://www.dailymotion.com/player/metadata/video/"+id)).json();
+        const a=((j.qualities||{}).auto||[]).find(x=>/mpegurl/i.test(x.type||""));m3=a&&a.url||""}catch(e){}
+    }
+    if(m3)o.quals=[{...q0,url:m3}];else{showEmbed(dm,o);return}
+  }}
   if(!window.JP){toast("المشغّل غير محمّل — تأكد من رفع player.js");return}
   if(o.quals&&window.SP_CONFIG&&SP_CONFIG.media&&!/REPLACE/.test(SP_CONFIG.media)){
     const OLDW="top4top.jawrab-app.workers.dev",MFRE=/^https?:\/\/([\w-]+\.)?mediafire\.com\//i;
