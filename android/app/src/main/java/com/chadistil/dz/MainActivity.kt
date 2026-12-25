@@ -36,6 +36,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var web: WebView
     private lateinit var updater: Updater
+    @Volatile private var baseUa: String = ""
     private lateinit var root: FrameLayout
     private var customView: View? = null
     private var customCb: WebChromeClient.CustomViewCallback? = null
@@ -62,6 +63,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(root)
 
         web.setBackgroundColor(0xFF0A1428.toInt())
+        baseUa = web.settings.userAgentString
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -72,7 +74,7 @@ class MainActivity : AppCompatActivity() {
             javaScriptCanOpenWindowsAutomatically = true
             cacheMode = WebSettings.LOAD_DEFAULT
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-            userAgentString = "$userAgentString DZApp/1.2"
+            userAgentString = "$userAgentString DZApp/1.3"
         }
         CookieManager.getInstance().apply { setAcceptCookie(true); setAcceptThirdPartyCookies(web, true) }
         web.addJavascriptInterface(Bridge(), "DZ")
@@ -202,7 +204,7 @@ class MainActivity : AppCompatActivity() {
             c.connectTimeout = 15000
             c.readTimeout = 30000
             c.instanceFollowRedirects = true
-            c.setRequestProperty("User-Agent", web.settings.userAgentString.replace(" DZApp/1.2", ""))
+            c.setRequestProperty("User-Agent", baseUa)
             c.setRequestProperty("Accept", "*/*")
             c.setRequestProperty("Accept-Encoding", "identity")
             c.setRequestProperty("Referer", "https://geo.dailymotion.com/")
