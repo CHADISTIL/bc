@@ -1440,7 +1440,7 @@ async function spvSrc(qId){
     if(!j.streamUrl)throw new Error("تعذر جلب رابط التشغيل من vcdn (قد لا يكون جاهزاً بعد)");
     return j.streamUrl;
   }
-  try{const t=new URL(u),h=t.hostname.toLowerCase();if(MEDIA&&h==="top4top.jawrab-app.workers.dev"&&/\/redirect/.test(t.pathname)){const iu=t.searchParams.get("url")||"";if(/^https?:\/\/([\w-]+\.)?mediafire\.com\//i.test(iu))return MEDIA+"/pass?u="+encodeURIComponent(iu)+(t.searchParams.get("index")?"&index="+encodeURIComponent(t.searchParams.get("index")):"")}const pd=/^(www\.)?(pixeldrain\.(com|net|dev)|pixeldra\.in)$/.test(h)&&/^\/(u|api\/file)\/([\w-]+)/.exec(t.pathname);if(MEDIA&&pd)return MEDIA+"/pass?u="+encodeURIComponent("https://pixeldrain.com/api/file/"+pd[2]);if(MEDIA&&t.protocol==="https:"&&(h==="archive.org"||h.endsWith(".archive.org")||/(^|\.)mediafire\.com$/.test(h)))return MEDIA+"/pass?u="+encodeURIComponent(u)}catch(e){}
+  try{const t=new URL(u),h=t.hostname.toLowerCase();if(MEDIA&&(/(^|\.)dailymotion\.com$/.test(h)||h==="dai.ly"))return MEDIA+"/dm.m3u8?u="+encodeURIComponent(u);if(MEDIA&&h==="top4top.jawrab-app.workers.dev"&&/\/redirect/.test(t.pathname)){const iu=t.searchParams.get("url")||"";if(/^https?:\/\/([\w-]+\.)?mediafire\.com\//i.test(iu))return MEDIA+"/pass?u="+encodeURIComponent(iu)+(t.searchParams.get("index")?"&index="+encodeURIComponent(t.searchParams.get("index")):"")}const pd=/^(www\.)?(pixeldrain\.(com|net|dev)|pixeldra\.in)$/.test(h)&&/^\/(u|api\/file)\/([\w-]+)/.exec(t.pathname);if(MEDIA&&pd)return MEDIA+"/pass?u="+encodeURIComponent("https://pixeldrain.com/api/file/"+pd[2]);if(MEDIA&&t.protocol==="https:"&&(h==="archive.org"||h.endsWith(".archive.org")||/(^|\.)mediafire\.com$/.test(h)))return MEDIA+"/pass?u="+encodeURIComponent(u)}catch(e){}
   return u;
 }
 const SPV={};
@@ -1461,7 +1461,15 @@ function initSpv(k,qId,sId){
   const apply=()=>{const t=$(sId).value;if(!S.off)return false;$(sId).value=shiftSub(t,S.off);S.off=0;refresh();return true};
   box.querySelector(".spv-b").onclick=async()=>{
     area.style.display="";st.textContent="جارٍ تجهيز الفيديو...";
-    try{const src=await spvSrc(qId);v.src=src;v.load();S.loaded=true;refresh()}
+    try{const src=await spvSrc(qId);
+      if(S.hls){try{S.hls.destroy()}catch(e){}S.hls=null}
+      if(/m3u8/i.test(src)&&!v.canPlayType("application/vnd.apple.mpegurl")){
+        if(!window.Hls){st.textContent="جارٍ تحميل مشغّل HLS...";await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/hls.js@1";s.onload=ok;s.onerror=()=>no(new Error("تعذر تحميل hls.js"));document.head.appendChild(s)})}
+        if(!window.Hls||!window.Hls.isSupported())throw new Error("المتصفح لا يدعم HLS");
+        const h=S.hls=new window.Hls();h.loadSource(src);h.attachMedia(v);
+        h.on(window.Hls.Events.ERROR,(e,d)=>{if(d&&d.fatal)st.innerHTML='<i class="fas fa-circle-xmark" style="color:var(--p)"></i> تعذر تشغيل بث HLS ('+esc(String(d.details||""))+')'});
+      }else{v.src=src;v.load()}
+      S.loaded=true;refresh()}
     catch(e){st.innerHTML=`<i class="fas fa-circle-xmark" style="color:var(--p)"></i> ${esc(e.message)}`}
   };
   v.addEventListener("error",()=>{if(v.getAttribute("src"))st.innerHTML='<i class="fas fa-circle-xmark" style="color:var(--p)"></i> تعذر تشغيل الفيديو في المتصفح (قد يكون الرابط منتهياً أو بصيغة لا يدعمها المتصفح)'});
