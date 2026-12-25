@@ -1,0 +1,9 @@
+<resources>
+    <color name="dz_bg">#0A1428</color>
+    <style name="Theme.DZ" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/dz_bg</item>
+        <item name="android:statusBarColor">@color/dz_bg</item>
+        <item name="android:navigationBarColor">@color/dz_bg</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>
