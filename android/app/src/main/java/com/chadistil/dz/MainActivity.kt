@@ -73,7 +73,7 @@ class MainActivity : AppCompatActivity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
             userAgentString = "$userAgentString DZApp/1.1"
         }
-        CookieManager.getInstance().apply { setAcceptCookie(true); setAcceptThirdPartyCookie(web, true) }
+        CookieManager.getInstance().apply { setAcceptCookie(true); setAcceptThirdPartyCookies(web, true) }
         web.addJavascriptInterface(Bridge(), "DZ")
 
         web.webViewClient = object : WebViewClient() {
