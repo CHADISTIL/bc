@@ -35,6 +35,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private lateinit var web: WebView
+    private lateinit var updater: Updater
     private lateinit var root: FrameLayout
     private var customView: View? = null
     private var customCb: WebChromeClient.CustomViewCallback? = null
@@ -131,6 +132,9 @@ class MainActivity : AppCompatActivity() {
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
         else web.loadUrl(target(intent) ?: HOME)
+
+        updater = Updater(this)
+        if (savedInstanceState == null) updater.check()
     }
 
     private fun target(i: Intent?): String? {
@@ -145,6 +149,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); web.saveState(out) }
+    override fun onResume() { super.onResume(); updater.resumePending() }
     override fun onPause() { super.onPause(); CookieManager.getInstance().flush() }
 
     @Deprecated("Deprecated in Java")

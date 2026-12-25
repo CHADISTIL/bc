@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths: ['android/**', '.github/workflows/android.yml']
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,7 +25,7 @@ jobs:
         env:
           KS_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
-          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/dz.jks"; echo "KEYSTORE_FILE=$RUNNER_TEMP/dz.jks" >> $GITHUB_ENV; fi
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/dz.jks"; echo "KEYSTORE_FILE=$RUNNER_TEMP/dz.jks" >> $GITHUB_ENV; echo "HAS_KS=true" >> $GITHUB_ENV; fi
       - name: Build release APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -34,3 +36,11 @@ jobs:
         with:
           name: DZ-apk
           path: android/app/build/outputs/apk/release/*.apk
+      - name: Publish release (يُنشر فقط عند وجود مفتاح توقيع ثابت، لأن التحديث يتطلب نفس التوقيع)
+        if: env.HAS_KS == 'true' && github.ref == 'refs/heads/main'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/*.apk DZ.apk
+          gh release create "build-${{ github.run_number }}" DZ.apk --title "DZ build ${{ github.run_number }}" --notes "تحديث تلقائي" --latest
