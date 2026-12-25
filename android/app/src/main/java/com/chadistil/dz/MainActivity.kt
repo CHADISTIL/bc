@@ -71,7 +71,7 @@ class MainActivity : AppCompatActivity() {
             javaScriptCanOpenWindowsAutomatically = true
             cacheMode = WebSettings.LOAD_DEFAULT
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-            userAgentString = "$userAgentString DZApp/1.1"
+            userAgentString = "$userAgentString DZApp/1.2"
         }
         CookieManager.getInstance().apply { setAcceptCookie(true); setAcceptThirdPartyCookies(web, true) }
         web.addJavascriptInterface(Bridge(), "DZ")
@@ -86,10 +86,14 @@ class MainActivity : AppCompatActivity() {
                 val u = req.url
                 val h = u.host ?: return null
                 val origin = req.requestHeaders["Origin"] ?: req.requestHeaders["origin"]
-                if (origin != "https://$HOST") return null
-                val dm = h == "dailymotion.com" || h.endsWith(".dailymotion.com") || h.endsWith(".dmcdn.net")
-                if (!dm || u.scheme != "https") return null
-                return dmFetch(req)
+                // طلبات مشغّل Dailymotion الرسمي (أصل آخر) لا نمسّها
+                if (origin != null && origin != "https://$HOST") return null
+                if (req.isForMainFrame || u.scheme != "https") return null
+                val meta = h == "www.dailymotion.com" && (u.path ?: "").startsWith("/player/metadata/")
+                val cdn = h == "cdndirector.dailymotion.com" || h.endsWith(".dmcdn.net") ||
+                    Regex("^proxy-\\d+\\.dailymotion\\.com$").matches(h)
+                if (!meta && !cdn) return null
+                return dmFetch(req, origin)
             }
             override fun shouldOverrideUrlLoading(v: WebView, req: WebResourceRequest): Boolean {
                 val u = req.url
@@ -179,9 +183,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun dmFetch(req: WebResourceRequest): WebResourceResponse {
+    private val dmLog = java.util.concurrent.ConcurrentLinkedDeque<String>()
+    private fun dmNote(s: String) { dmLog.add(s); while (dmLog.size > 12) dmLog.pollFirst() }
+
+    private fun dmFetch(req: WebResourceRequest, origin: String?): WebResourceResponse {
         val cors = mutableMapOf(
-            "Access-Control-Allow-Origin" to "https://$HOST",
+            "Access-Control-Allow-Origin" to (origin ?: "*"),
             "Access-Control-Expose-Headers" to "Content-Length,Content-Range,Accept-Ranges"
         )
         return try {
@@ -190,7 +197,7 @@ class MainActivity : AppCompatActivity() {
             c.connectTimeout = 15000
             c.readTimeout = 30000
             c.instanceFollowRedirects = true
-            c.setRequestProperty("User-Agent", web.settings.userAgentString.replace(" DZApp/1.1", ""))
+            c.setRequestProperty("User-Agent", web.settings.userAgentString.replace(" DZApp/1.2", ""))
             c.setRequestProperty("Accept", "*/*")
             c.setRequestProperty("Accept-Encoding", "identity")
             c.setRequestProperty("Referer", "https://geo.dailymotion.com/")
@@ -202,8 +209,10 @@ class MainActivity : AppCompatActivity() {
             val mime = ct.substringBefore(";").trim().ifEmpty { "application/octet-stream" }
             val enc = Regex("charset=([\\w-]+)", RegexOption.IGNORE_CASE).find(ct)?.groupValues?.get(1)
             for (k in listOf("Content-Length", "Content-Range", "Accept-Ranges")) c.getHeaderField(k)?.let { cors[k] = it }
+            dmNote("$code ${req.url.host}${(req.url.path ?: "").take(32)}")
             WebResourceResponse(mime, enc, code, c.responseMessage?.ifEmpty { null } ?: "OK", cors, stream)
         } catch (e: Exception) {
+            dmNote("ERR ${req.url.host}: ${e.javaClass.simpleName} ${e.message}")
             WebResourceResponse("text/plain", "utf-8", 502, "Bad Gateway", cors, ByteArrayInputStream(ByteArray(0)))
         }
     }
@@ -230,5 +239,6 @@ class MainActivity : AppCompatActivity() {
             NotificationManagerCompat.from(this@MainActivity).notify((System.currentTimeMillis() % 100000).toInt(), n)
         }
         @JavascriptInterface fun isApp(): Boolean = true
+        @JavascriptInterface fun log(): String = dmLog.joinToString(" | ")
     }
 }

@@ -1602,13 +1602,15 @@ function dmEmbedUrl(u){try{const t=new URL(u),h=t.hostname.toLowerCase();let m=n
 async function play(o){
   {const q0=o.quals&&o.quals[0],dm=q0&&dmEmbedUrl(q0.url);if(dm){
     /* داخل تطبيق DZ (الإصدار 1.1+) تُنفَّذ طلبات Dailymotion من عنوان المستخدم فيُعطى رابط HLS صالحاً له؛ وخارجه يُعرض المشغّل الرسمي */
-    let m3="";
+    let m3="",dmErr="";
     if(/DZApp\/1\.[1-9]/.test(navigator.userAgent)){
       try{const id=/\/embed\/video\/([a-z0-9]+)/i.exec(dm)[1];
         const j=await(await fetch("https://www.dailymotion.com/player/metadata/video/"+id)).json();
-        const a=((j.qualities||{}).auto||[]).find(x=>/mpegurl/i.test(x.type||""));m3=a&&a.url||""}catch(e){}
+        const a=((j.qualities||{}).auto||[]).find(x=>/mpegurl/i.test(x.type||""));m3=a&&a.url||"";if(!m3)dmErr="لا يوجد m3u8: "+JSON.stringify(j.error||Object.keys(j.qualities||{}))}catch(e){dmErr=String(e&&e.message||e)}
     }
-    if(m3)o.quals=[{...q0,url:m3}];else{showEmbed(dm,o);return}
+    if(m3)o.quals=[{...q0,url:m3}];else{
+      if(/DZApp\/1\.[1-9]/.test(navigator.userAgent)){try{toast(("Dailymotion: "+dmErr+" | "+(window.DZ&&DZ.log?DZ.log():"")).slice(0,400))}catch(e){}}
+      showEmbed(dm,o);return}
   }}
   if(!window.JP){toast("المشغّل غير محمّل — تأكد من رفع player.js");return}
   if(o.quals&&window.SP_CONFIG&&SP_CONFIG.media&&!/REPLACE/.test(SP_CONFIG.media)){
