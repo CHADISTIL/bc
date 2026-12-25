@@ -1671,5 +1671,13 @@ async function runEmbed(type,id,se,ep){
   else document.documentElement.classList.remove("boot")
  }}
 </script>
+<script>
+/* ضغطة مطوّلة على زر DZ داخل التطبيق: عرض مفكّكات HEVC في الجهاز (تشخيص) */
+(function(){var f=document.getElementById("spFab"),t=0,sup=false;if(!f)return;
+  var st=function(){if(!(window.DZ&&DZ.showCodecs))return;t=setTimeout(function(){sup=true;try{DZ.showCodecs()}catch(e){}},900)},en=function(){clearTimeout(t)};
+  f.addEventListener("touchstart",st,{passive:true});["touchend","touchmove","touchcancel"].forEach(function(e){f.addEventListener(e,en,{passive:true})});
+  f.addEventListener("click",function(e){if(sup){sup=false;e.stopImmediatePropagation();e.preventDefault()}},true);
+})();
+</script>
 </body>
 </html>

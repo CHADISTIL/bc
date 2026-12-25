@@ -247,5 +247,24 @@ class MainActivity : AppCompatActivity() {
         }
         @JavascriptInterface fun isApp(): Boolean = true
         @JavascriptInterface fun log(): String = dmLog.joinToString(" | ")
+        /** يعرض المفكّكات الأصلية لـ HEVC في الجهاز وملفاتها (تشخيص) */
+        @JavascriptInterface fun showCodecs() {
+            val sb = StringBuilder()
+            try {
+                val list = android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos
+                for (ci in list) {
+                    if (ci.isEncoder) continue
+                    val t = ci.supportedTypes.firstOrNull { it.equals("video/hevc", true) } ?: continue
+                    val caps = ci.getCapabilitiesForType(t)
+                    val profiles = caps.profileLevels.map { it.profile }.distinct().joinToString(",")
+                    val hw = if (Build.VERSION.SDK_INT >= 29) (if (ci.isHardwareAccelerated) "HW" else "SW") else "?"
+                    sb.append("${ci.name} [$hw] profiles=$profiles\n")
+                }
+            } catch (e: Exception) { sb.append("err ${e.message}") }
+            val msg = if (sb.isEmpty()) "لا يوجد مفكّك HEVC في هذا الجهاز" else sb.toString() + "\n(1 = Main 8-bit، 2 = Main10 10-bit)"
+            this@MainActivity.runOnUiThread {
+                android.app.AlertDialog.Builder(this@MainActivity).setTitle("مفكّكات HEVC").setMessage(msg).setPositiveButton("حسناً", null).show()
+            }
+        }
     }
 }
