@@ -38,8 +38,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var updater: Updater
     @Volatile private var baseUa: String = ""
     private lateinit var root: FrameLayout
+    private var npFs = false
     private var customView: View? = null
     private var customCb: WebChromeClient.CustomViewCallback? = null
+    private lateinit var np: NativePlayer
     private var filePathCb: ValueCallback<Array<Uri>>? = null
 
     private val pickFile = registerForActivityResult(
@@ -61,6 +63,12 @@ class MainActivity : AppCompatActivity() {
         web = WebView(this)
         root.addView(web, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         setContentView(root)
+        np = NativePlayer(this, root, { baseUa }) { on ->
+            runOnUiThread {
+                web.setBackgroundColor(if (on) 0 else 0xFF0A1428.toInt())
+                if (!on && npFs) { npFs = false; immersive(false) }
+            }
+        }
 
         web.setBackgroundColor(0xFF0A1428.toInt())
         baseUa = web.settings.userAgentString
@@ -74,7 +82,7 @@ class MainActivity : AppCompatActivity() {
             javaScriptCanOpenWindowsAutomatically = true
             cacheMode = WebSettings.LOAD_DEFAULT
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-            userAgentString = "$userAgentString DZApp/1.3"
+            userAgentString = "$userAgentString DZApp/1.5"
         }
         CookieManager.getInstance().apply { setAcceptCookie(true); setAcceptThirdPartyCookies(web, true) }
         web.addJavascriptInterface(Bridge(), "DZ")
@@ -153,6 +161,11 @@ class MainActivity : AppCompatActivity() {
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); web.saveState(out) }
     override fun onResume() { super.onResume(); updater.resumePending() }
     override fun onPause() { super.onPause(); CookieManager.getInstance().flush() }
+    override fun onStop() {
+        super.onStop()
+        if (np.active && !(Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode)) np.pauseIfPlaying()
+    }
+    override fun onDestroy() { try { np.stop() } catch (_: Exception) {}; super.onDestroy() }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
@@ -246,6 +259,18 @@ class MainActivity : AppCompatActivity() {
             NotificationManagerCompat.from(this@MainActivity).notify((System.currentTimeMillis() % 100000).toInt(), n)
         }
         @JavascriptInterface fun isApp(): Boolean = true
+        // ── المشغّل الأصلي ──
+        @JavascriptInterface fun np_open(url: String, ms: Long) = np.open(url, ms)
+        @JavascriptInterface fun np_rect(l: Double, t: Double, w: Double, h: Double) = np.rect(l, t, w, h)
+        @JavascriptInterface fun np_state(): String = np.state()
+        @JavascriptInterface fun np_play() = np.play()
+        @JavascriptInterface fun np_pause() = np.pause()
+        @JavascriptInterface fun np_seek(ms: Long) = np.seek(ms)
+        @JavascriptInterface fun np_speed(f: Double) = np.speed(f.toFloat())
+        @JavascriptInterface fun np_vol(f: Double) = np.volume(f.toFloat())
+        @JavascriptInterface fun np_audio(i: Int) = np.audio(i)
+        @JavascriptInterface fun np_fs(on: Boolean) { this@MainActivity.runOnUiThread { npFs = on; immersive(on) } }
+        @JavascriptInterface fun np_stop() = np.stop()
         @JavascriptInterface fun log(): String = dmLog.joinToString(" | ")
         /** يعرض المفكّكات الأصلية لـ HEVC في الجهاز وملفاتها (تشخيص) */
         @JavascriptInterface fun showCodecs() {
