@@ -1,0 +1,77 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>فاحص الفيديو</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#0a1428;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:18px;max-width:640px;margin-inline:auto}
+h1{font-size:1.2em;margin:6px 0 14px}input,button{font:inherit;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;padding:12px 14px;width:100%}
+input{direction:ltr;text-align:left}button{background:linear-gradient(135deg,#ff4757,#ff2d6f);border:0;font-weight:700;margin-top:10px;cursor:pointer}button.s{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
+.c{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px;margin-top:14px;line-height:1.9}
+.k{color:#9fb0d6}.ok{color:#4cd98a;font-weight:700}.no{color:#ff6b7a;font-weight:700}.w{color:#ffb84d;font-weight:700}small{color:#8a9bc0}</style></head><body>
+<h1>فاحص الفيديو: الترميز وعمق اللون (8/10 bit)</h1>
+<input id="u" placeholder="رابط الفيديو (mkv / mp4 / ميديا فاير)" inputmode="url">
+<button id="go">افحص الرابط</button>
+<button class="s" id="pk">أو اختر ملفاً من الجهاز</button><input type="file" id="f" accept="video/*,.mkv" hidden>
+<div id="o"></div>
+<p><small>يقرأ بضعة ميغابايت من بداية الملف فقط. روابط ميديا فاير تمرّ عبر وركر sp-media، وبقية الروابط تحتاج أن يسمح الموقع المصدر بـ CORS، وإلا اختر الملف من جهازك.</small></p>
+<script src="config.js"></script>
+<script>
+/* يقرأ ترميز الفيديو وعمق اللون والصوت من بداية/نهاية الملف (MKV / MP4) */
+function probe(b){
+  const dv=new DataView(b.buffer,b.byteOffset,b.byteLength),L=b.length;
+  const find=(s,from)=>{from=from||0;const n=s.length;outer:for(let i=from;i<=L-n;i++){for(let j=0;j<n;j++)if(b[i+j]!==s.charCodeAt(j))continue outer;return i}return -1};
+  const r={container:'',video:null,audio:[]};
+  const hevcProf=p=>({1:'Main',2:'Main 10',3:'Main Still Picture',4:'Range Extensions'}[p]||('profile '+p));
+  const readHvcc=o=>{ // o = بداية hvcC (بدون ترويسة الصندوق)
+    const prof=b[o+1]&31,bd=(b[o+17]&7)+8,cf=b[o+16]&3,lvl=b[o+12];
+    return {codec:'HEVC (H.265)',profile:hevcProf(prof),bits:bd,chroma:['4:0:0','4:2:0','4:2:2','4:4:4'][cf]||'',level:(lvl/30).toFixed(1)};
+  };
+  const readAvcc=o=>{const p=b[o+1],lv=b[o+3];return {codec:'AVC (H.264)',profile:({66:'Baseline',77:'Main',88:'Extended',100:'High',110:'High 10',122:'High 4:2:2',244:'High 4:4:4'}[p]||('profile '+p)),bits:p>=110?10:8,chroma:'',level:(lv/10).toFixed(1)}};
+  if(b[0]===0x1A&&b[1]===0x45&&b[2]===0xDF&&b[3]===0xA3){
+    r.container='Matroska / MKV';
+    const cp=(name,fn)=>{const i=find(name);if(i<0)return null;
+      // CodecPrivate: 63 A2 + حجم vint
+      for(let k=i;k<Math.min(L-8,i+400);k++){if(b[k]===0x63&&b[k+1]===0xA2){let sz=b[k+2],len=1;while(len<=8&&!(sz&(0x80>>(len-1))))len++;let o=k+2+len;return fn(o)}}
+      return null};
+    r.video=cp('V_MPEGH/ISO/HEVC',readHvcc)||cp('V_MPEG4/ISO/AVC',readAvcc);
+    if(!r.video){ if(find('V_AV1')>=0)r.video={codec:'AV1',profile:'',bits:null,chroma:'',level:''};else if(find('V_VP9')>=0)r.video={codec:'VP9',profile:'',bits:null,chroma:'',level:''} }
+    const A=[['A_EAC3','E-AC3 (Dolby Digital Plus)'],['A_AC3','AC3 (Dolby Digital)'],['A_TRUEHD','TrueHD'],['A_DTS','DTS'],['A_AAC','AAC'],['A_OPUS','Opus'],['A_VORBIS','Vorbis'],['A_FLAC','FLAC'],['A_MPEG/L3','MP3']];
+    A.forEach(a=>{let i=-1,n=0;while((i=find(a[0],i+1))>=0){n++;if(a[0]==='A_AC3'&&b[i+5]==='E'.charCodeAt(0))n--}if(n>0)r.audio.push(a[1]+(n>1?' ×'+n:''))});
+    // تجنّب عدّ A_AC3 داخل A_EAC3: find('A_AC3') لا يطابق 'A_EAC3' أصلاً
+  }else if(find('ftyp')>=0&&find('ftyp')<16){
+    r.container='MP4 / MOV';
+    const h=find('hvcC');if(h>=0)r.video=readHvcc(h+4);
+    else{const a=find('avcC');if(a>=0)r.video=readAvcc(a+4)}
+    if(find('mp4a')>=0)r.audio.push('AAC');if(find('ac-3')>=0)r.audio.push('AC3');if(find('ec-3')>=0)r.audio.push('E-AC3');if(find('Opus')>=0)r.audio.push('Opus');
+    r.needTail=(r.video===null&&find('moov')<0);
+  }else r.container='غير معروف';
+  return r;
+}
+
+const $=s=>document.querySelector(s),o=$('#o');
+const MFRE=/mediafire\.com|top4top\.jawrab-app\.workers\.dev/i;
+function route(u){const m=(window.SP_CONFIG||{}).media;if(m&&MFRE.test(u))return m+"/pass?u="+encodeURIComponent(u);return u}
+async function rng(url,a,b){const r=await fetch(url,{headers:{Range:'bytes='+a+'-'+b}});if(!r.ok&&r.status!==206)throw new Error('HTTP '+r.status);const buf=new Uint8Array(await r.arrayBuffer());let tot=0;const cr=r.headers.get('content-range');if(cr){const m=/\/(\d+)$/.exec(cr);if(m)tot=+m[1]}return{buf:buf.length>b-a+1?buf.subarray(0,b-a+1):buf,tot}}
+function cat(x,y){const z=new Uint8Array(x.length+y.length);z.set(x);z.set(y,x.length);return z}
+async function run(getHead,getTail){
+  o.innerHTML='<div class="c">جارٍ الفحص...</div>';
+  try{
+    let h=await getHead();let b=h.buf,r=probe(b);
+    if(!r.video&&r.container.startsWith('MP4')&&getTail){const t=await getTail(h.tot);if(t)r=probe(cat(b,t))}
+    show(r)
+  }catch(e){o.innerHTML='<div class="c"><span class="no">تعذّر الفحص:</span> '+(e.message||e)+'<br><small>إن كان السبب Failed to fetch فالموقع لا يسمح بـ CORS؛ استخدم زر اختيار الملف.</small></div>'}
+}
+async function show(r){
+  let h='<div class="c"><span class="k">الحاوية:</span> '+r.container+'<br>';
+  const v=r.video;
+  if(v){
+    const ten=v.bits===10;
+    h+='<span class="k">الفيديو:</span> '+v.codec+' · '+v.profile+(v.level?' · L'+v.level:'')+'<br><span class="k">عمق اللون:</span> <span class="'+(ten?'w':'ok')+'">'+v.bits+' bit</span>'+(v.chroma?' · '+v.chroma:'')+'<br>';
+    let sup='';
+    try{if(navigator.mediaCapabilities){const cfg={type:'file',video:{contentType:v.codec.startsWith('HEVC')?(ten?'video/mp4; codecs="hvc1.2.4.L120.B0"':'video/mp4; codecs="hvc1.1.6.L120.B0"'):(ten?'video/mp4; codecs="avc1.6e001f"':'video/mp4; codecs="avc1.64001f"'),width:1920,height:1080,bitrate:4e6,framerate:24}};const c=await navigator.mediaCapabilities.decodingInfo(cfg);sup='<br><span class="k">دعم هذا المتصفح/الجهاز:</span> '+(c.supported?'<span class="ok">مدعوم'+(c.powerEfficient?' (عتاد)':'')+'</span>':'<span class="no">غير مدعوم</span>')}}catch(e){}
+    h+=sup;
+    if(ten)h+='<br><small>فيديو 10-bit: أغلب الهواتف المتوسطة لا تفكّكه بالعتاد. أعد ترميزه إلى 8-bit (yuv420p).</small>';
+  }else h+='<span class="w">لم أجد معلومات الفيديو ضمن الجزء المقروء</span><br>';
+  h+='<span class="k">الصوت:</span> '+(r.audio.length?r.audio.join('، '):'غير معروف')+'</div>';
+  o.innerHTML=h;
+}
+$('#go').onclick=()=>{const u=$('#u').value.trim();if(!u)return;const x=route(u),N=3*1024*1024;run(()=>rng(x,0,N-1),async tot=>{if(!tot)return null;return (await rng(x,Math.max(0,tot-N),tot-1)).buf})};
+$('#pk').onclick=()=>$('#f').click();
+$('#f').onchange=function(){const f=this.files[0];if(!f)return;const N=3*1024*1024;run(async()=>({buf:new Uint8Array(await f.slice(0,N).arrayBuffer()),tot:f.size}),async tot=>new Uint8Array(await f.slice(Math.max(0,f.size-N)).arrayBuffer()))};
+</script></body></html>
